@@ -16,7 +16,8 @@
     yaml-language-server # yamlls (YAML LSP)
     taplo # TOML LSP and formatter
     nil # Nix LSP
-    nixfmt # Nix formatter
+    nixfmt # Nix formatter for upstream projects (RFC 166)
+    alejandra # Nix formatter for this repo (nix fmt)
     statix # Nix linter
 
     pkgs.unstablePkgs.opencode # CLI local/remote AI coding client
