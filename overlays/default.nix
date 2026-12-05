@@ -12,8 +12,10 @@
 {inputs, ...}: {
   additions = final: _prev: import ../pkgs final;
 
-  # Placeholder for overriding existing nixpkgs packages.
-  modifications = final: _prev: {};
+  # Overriding existing nixpkgs packages.
+  modifications = final: _prev: {
+    deno = final.unstablePkgs.deno;
+  };
 
   # Expose nixpkgs-unstable as pkgs.unstablePkgs (with unfree allowed).
   unstable-packages = final: _prev: {
