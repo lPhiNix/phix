@@ -17,7 +17,8 @@
   config = lib.mkIf config.modules.services.forgejo.enable {
     services.forgejo = {
       enable = true;
-      stateDir = "/var/lib/forgejo"; # NVMe for now
+      stateDir = "/var/lib/forgejo"; # NVMe
+      repositoryRoot = "/srv/git/repositories"; # DAS
       database.type = "sqlite3";
 
       settings.server = {
@@ -33,5 +34,8 @@
     };
 
     networking.firewall.allowedTCPPorts = [3000];
+
+    # Do not start Forgejo unless the encrypted DAS is mounted.
+    systemd.services.forgejo.unitConfig.ConditionPathIsMountPoint = "/srv/git";
   };
 }
