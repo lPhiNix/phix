@@ -23,6 +23,7 @@
     ./desktop.nix
     ./gaming.nix
     ./virtualisation.nix
+    ./storage.nix
     ./power.nix
     ./recording.nix
     ./shell.nix

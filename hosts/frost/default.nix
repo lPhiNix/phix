@@ -35,6 +35,9 @@
   time.timeZone = "Europe/Madrid";
   console.keyMap = "es";
 
+  # Stable 32-bit identifier for ZFS; must be unique per machine.
+  networking.hostId = "1b5080b5";
+
   # Trust locally built paths signed by blizz's phix-local signing key.
   nix.settings.trusted-public-keys = [
     "phix-local:qRHMaCyUgx60KnvTfJ6X3t3RxoAMz8pNhZpB920Uy48="
@@ -47,6 +50,7 @@
 
   modules.virtualisation.enable = true;
   modules.audio.enable = true;
+  modules.storage.enable = true;
 
   system.stateVersion = "26.05";
 }
