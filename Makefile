@@ -19,7 +19,7 @@ DEPLOY ?= phinix@$(HOST)
 TARGET ?=
 
 # Declare targets with no matching file.
-.PHONY: switch boot test build deploy deploy-boot install fmt update check secrets
+.PHONY: switch boot test build deploy deploy-boot das-format install fmt update check secrets
 
 # Rebuild the system and switch to the new configuration (require sudo).
 switch:
@@ -49,12 +49,29 @@ deploy-boot:
 	nixos-rebuild boot --flake $(FLAKE)#$(HOST) \
 		--target-host $(DEPLOY) --ask-sudo-password
 
+# Format and mount the DAS using hosts/<host>/das.nix.
+# Destructive: wipes the disks defined in that manual layout.
+das-format:
+	@test -f "$(FLAKE)/hosts/$(HOST)/das.nix" || { \
+		echo "Missing $(FLAKE)/hosts/$(HOST)/das.nix"; exit 1; }
+	@printf 'This will DESTROY the DAS disks defined in hosts/%s/das.nix. Type "YES" to continue: ' "$(HOST)"; \
+		read answer; \
+		[ "$$answer" = "YES" ] || { echo "Aborted."; exit 1; }
+	scp "$(FLAKE)/hosts/$(HOST)/das.nix" "$(DEPLOY):/tmp/das.nix"
+	ssh -t "$(DEPLOY)" \
+		'sudo nix run github:nix-community/disko -- \
+			--root-mountpoint / \
+			--mode destroy,format,mount /tmp/das.nix'
+
 # Install NixOS on a fresh machine via nixos-anywhere (wipes its disk).
 # Requires SSH access and passwordless sudo (or root) on the target.
 # --extra-files seeds the host age key at /var/lib/sops-nix/key.txt so
 # sops-nix can decrypt its secrets on first boot.
 install:
 	@test -n "$(TARGET)" || { echo "Usage: make install HOST=<host> TARGET=root@<ip>"; exit 1; }
+	@printf 'This will DESTROY the disks on %s and install NixOS. Type "YES" to continue: ' "$(TARGET)"; \
+		read answer; \
+		[ "$$answer" = "YES" ] || { echo "Aborted."; exit 1; }
 	nix run .#nixos-anywhere -- --flake $(FLAKE)#$(HOST) --target-host $(TARGET) \
 		--extra-files $(FLAKE)/bootstrap/$(HOST)
 
