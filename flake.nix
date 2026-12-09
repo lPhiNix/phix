@@ -41,6 +41,8 @@
     caelestia-shell = {
       url = "github:caelestia-dots/shell";
       inputs.nixpkgs.follows = "nixpkgs";
+
+      inputs.quickshell.url = "github:quickshell-mirror/quickshell";
     };
 
     # Caelestia dotfiles repository.
