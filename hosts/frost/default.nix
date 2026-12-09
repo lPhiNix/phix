@@ -17,6 +17,9 @@
     inputs.disko.nixosModules.disko
     ./disko.nix
 
+    # DAS unlock/lock helpers.
+    ./modules/nas
+
     # Authorized SSH keys (mesh).
     ./keys.nix
 

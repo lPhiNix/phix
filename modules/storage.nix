@@ -25,5 +25,12 @@
     services.zfs.trim.enable = false;
 
     services.zfs.autoScrub.enable = true;
+
+    # Services that need the encrypted DAS join this target. nas-unlock starts
+    # it after mounting the pool; nas-lock stops it before exporting the pool.
+    systemd.targets.nas = {
+      description = "Services that require the encrypted DAS";
+      wantedBy = [];
+    };
   };
 }

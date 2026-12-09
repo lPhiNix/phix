@@ -35,7 +35,15 @@
 
     networking.firewall.allowedTCPPorts = [3000];
 
-    # Do not start Forgejo unless the encrypted DAS is mounted.
-    systemd.services.forgejo.unitConfig.ConditionPathIsMountPoint = "/srv/git";
+    # Forgejo belongs to the services grouped in nas.target: nas-unlock starts
+    # it once the DAS is mounted and nas-lock stops it before exporting.
+    systemd.services.forgejo = {
+      wantedBy = lib.mkForce ["nas.target"];
+      partOf = ["nas.target"];
+      after = ["nas.target"];
+
+      # Do not start Forgejo unless the encrypted DAS is mounted.
+      unitConfig.ConditionPathIsMountPoint = "/srv/git";
+    };
   };
 }
