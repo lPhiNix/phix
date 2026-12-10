@@ -48,20 +48,10 @@ else
   fi
 fi
 
-i=0
-while [ "$i" -lt 30 ]; do
-  if findmnt -rn /srv/git >/dev/null 2>&1; then
-    break
-  fi
-  i=$((i + 1))
-  sleep 0.5
-done
-
-if ! findmnt -rn /srv/git >/dev/null 2>&1; then
-  echo "nas-unlock: /srv/git is not mounted" >&2
-  echo "  try: zfs mount tank/git" >&2
-  exit 1
-fi
+# Datasets and service directories are declared in Nix; this unit creates
+# whatever is missing before nas.target starts.
+echo "  datasets: ensuring"
+systemctl restart nas-datasets.service
 
 systemctl start nas.target
 if ! systemctl is-active --quiet nas.target; then
@@ -73,6 +63,6 @@ fi
 echo
 echo "DAS unlocked:"
 zpool status -x tank
-findmnt -rn /srv/git
+zfs list -r tank
 echo
 echo "nas.target: $(systemctl is-active nas.target)"

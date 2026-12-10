@@ -33,6 +33,8 @@
       settings.service.DISABLE_REGISTRATION = true;
     };
 
+    modules.storage.datasets.git.mountpoint = "/srv/git";
+
     networking.firewall.allowedTCPPorts = [3000];
 
     # Forgejo belongs to the services grouped in nas.target: nas-unlock starts
