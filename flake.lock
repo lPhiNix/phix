@@ -107,11 +107,11 @@
     },
     "dotfiles": {
       "locked": {
-        "lastModified": 1796324178,
-        "narHash": "sha256-1sQUvRzxa96u6itDLKQfkY7+tqIvFF2fTHNpXlCyFVE=",
+        "lastModified": 1796931599,
+        "narHash": "sha256-cmBfi45TSlVXIggWvlGdK90XQ2mTwvkqmUPva/df1H0=",
         "owner": "lPhiNix",
         "repo": "dotfiles",
-        "rev": "ff348ba4ec97798a04730fc4ba7244b243b6467d",
+        "rev": "160b82e3bd101bbd725e4b9a388f16ea4299ae99",
         "type": "github"
       },
       "original": {
