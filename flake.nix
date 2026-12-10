@@ -11,7 +11,7 @@
 
   inputs = {
     # Stable nixpkgs channel: basis of the system.
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     # Unstable nixpkgs, exposed to packages via an overlay.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -33,7 +33,7 @@
 
     # Home Manager, pinned to the same nixpkgs.
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

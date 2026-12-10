@@ -92,7 +92,7 @@ else
     echo "!! homeConfigurations.\"$target\" does not exist. Available: $cfgs"
     exit 1
   fi
-  "${NIX[@]}" run github:nix-community/home-manager/release-26.05 -- \
+  "${NIX[@]}" run github:nix-community/home-manager/release-26.11 -- \
     switch --flake "$NIX_DIR#$target"
 fi
 

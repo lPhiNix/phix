@@ -29,7 +29,7 @@
   nix = {
     settings = {
       # Enable the experimental flakes and nix-command features.
-      experimental-features = "nix-command flakes";
+      experimental-features = ["nix-command" "flakes"];
       # Disable the flake registry; require full URLs.
       flake-registry = "";
       # Automatically deduplicate identical store paths.
@@ -68,9 +68,6 @@
   };
   boot.loader.efi.canTouchEfiVariables = lib.mkDefault true;
 
-  # Systemd-based stage 1: required for hardware LUKS tokens (FIDO2/PKCS#11/TPM2).
-  boot.initrd.systemd.enable = true;
-
   # Manage networking via NetworkManager.
   networking.networkmanager.enable = true;
 
@@ -78,10 +75,10 @@
   services.avahi = {
     enable = true;
     nssmdns4 = true;
-    publish = {
-      enable = true;
-      addresses = true;
-      userServices = false;
+    settings.publish = {
+      "disable-publishing" = false;
+      "publish-addresses" = true;
+      "disable-user-service-publishing" = true;
     };
   };
 
