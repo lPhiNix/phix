@@ -8,4 +8,5 @@
 #
 {...}: {
   modules.services.forgejo.enable = true;
+  modules.services.immich.enable = true;
 }
