@@ -13,8 +13,19 @@
   additions = final: _prev: import ../pkgs final;
 
   # Overriding existing nixpkgs packages.
-  modifications = final: _prev: {
+  modifications = final: prev: {
     deno = final.unstablePkgs.deno;
+
+    # Workaround: python3Packages.openexr 3.5.4 requires newer build tools
+    # than nixpkgs ships, but it is only a test dependency of
+    # pillow-jxl-plugin. Remove once the fix reaches 26.11.
+    pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+      (finalPython: prevPython: {
+        pillow-jxl-plugin = prevPython.pillow-jxl-plugin.overridePythonAttrs {
+          doCheck = false;
+        };
+      })
+    ];
   };
 
   # Expose nixpkgs-unstable as pkgs.unstablePkgs (with unfree allowed).
