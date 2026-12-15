@@ -9,4 +9,5 @@
 {...}: {
   modules.services.forgejo.enable = true;
   modules.services.immich.enable = true;
+  modules.services.opencloud.enable = true;
 }
