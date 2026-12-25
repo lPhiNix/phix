@@ -12,4 +12,5 @@
   modules.services.opencloud.enable = true;
   modules.services.beszel.enable = true;
   modules.services.navidrome.enable = true;
+  modules.services.jellyfin.enable = true;
 }
