@@ -131,6 +131,10 @@ in {
       before = mountUnits;
       after = ["zfs-import-tank.service"];
       requires = ["zfs-import-tank.service"];
+      # Same as zfs-import-tank: no implicit default dependencies, otherwise
+      # the ordering against sysinit/local-fs.target creates a cycle at
+      # shutdown and breaks the stop order (export must precede cryptsetup).
+      unitConfig.DefaultDependencies = false;
       path = [pkgs.zfs pkgs.coreutils pkgs.systemd];
       serviceConfig = {
         Type = "oneshot";
