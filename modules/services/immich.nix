@@ -34,13 +34,13 @@
     # Let Immich use the GPU render nodes.
     users.users.immich.extraGroups = ["render" "video"];
 
-    # Keep Immich down unless the encrypted DAS is mounted. PostgreSQL and
-    # Redis live on the NVMe and can start independently.
+    # Tied to its dataset: requires srv-gallery.mount. PostgreSQL and Redis
+    # live on the NVMe and can start independently.
     systemd.services.immich-server = {
-      wantedBy = lib.mkForce ["nas.target"];
+      wantedBy = lib.mkForce ["nas.target" "srv-gallery.mount"];
       partOf = ["nas.target"];
-      after = ["nas.target"];
-      unitConfig.ConditionPathIsMountPoint = "/srv/gallery";
+      requires = ["srv-gallery.mount"];
+      after = ["srv-gallery.mount"];
     };
 
     systemd.services.immich-machine-learning = lib.mkIf config.services.immich.machine-learning.enable {

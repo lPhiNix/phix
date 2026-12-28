@@ -37,15 +37,14 @@
 
     networking.firewall.allowedTCPPorts = [3000];
 
-    # Forgejo belongs to the services grouped in nas.target: nas-unlock starts
-    # it once the DAS is mounted and nas-lock stops it before exporting.
+    # Tied to its dataset: requires srv-git.mount (so starting the mount starts
+    # Forgejo, and stopping it stops Forgejo). nas.target pulls everything in
+    # when the DAS is unlocked.
     systemd.services.forgejo = {
-      wantedBy = lib.mkForce ["nas.target"];
+      wantedBy = lib.mkForce ["nas.target" "srv-git.mount"];
       partOf = ["nas.target"];
-      after = ["nas.target"];
-
-      # Do not start Forgejo unless the encrypted DAS is mounted.
-      unitConfig.ConditionPathIsMountPoint = "/srv/git";
+      requires = ["srv-git.mount"];
+      after = ["srv-git.mount"];
     };
   };
 }

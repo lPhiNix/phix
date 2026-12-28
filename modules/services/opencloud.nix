@@ -35,15 +35,14 @@
 
     networking.firewall.allowedTCPPorts = [9200];
 
-    # OpenCloud belongs to the services grouped in nas.target: nas-unlock starts
-    # it once the DAS is mounted and nas-lock stops it before exporting.
+    # Tied to its dataset: requires srv-cloud.mount (so starting the mount
+    # starts OpenCloud, and stopping it stops OpenCloud). nas.target pulls
+    # everything in when the DAS is unlocked.
     systemd.services.opencloud = {
-      wantedBy = lib.mkForce ["nas.target"];
+      wantedBy = lib.mkForce ["nas.target" "srv-cloud.mount"];
       partOf = ["nas.target"];
-      after = ["nas.target"];
-
-      # Never start OpenCloud on top of an unmounted /srv/cloud.
-      unitConfig.ConditionPathIsMountPoint = "/srv/cloud";
+      requires = ["srv-cloud.mount"];
+      after = ["srv-cloud.mount"];
     };
 
     # The module generates /etc/opencloud/opencloud.yaml once and never migrates

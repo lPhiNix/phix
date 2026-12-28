@@ -28,15 +28,14 @@
 
     networking.firewall.allowedTCPPorts = [4533];
 
-    # Navidrome belongs to the services grouped in nas.target: nas-unlock starts
-    # it once the DAS is mounted and nas-lock stops it before exporting.
+    # Tied to its dataset: requires srv-music.mount (so starting the mount
+    # starts Navidrome, and stopping it stops Navidrome). nas.target pulls
+    # everything in when the DAS is unlocked.
     systemd.services.navidrome = {
-      wantedBy = lib.mkForce ["nas.target"];
+      wantedBy = lib.mkForce ["nas.target" "srv-music.mount"];
       partOf = ["nas.target"];
-      after = ["nas.target"];
-
-      # Never start Navidrome on top of an unmounted /srv/music.
-      unitConfig.ConditionPathIsMountPoint = "/srv/music";
+      requires = ["srv-music.mount"];
+      after = ["srv-music.mount"];
     };
   };
 }

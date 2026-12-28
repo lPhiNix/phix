@@ -53,15 +53,14 @@
       "d /srv/cinema 2775 ${config.myConfig.username} jellyfin -"
     ];
 
-    # Jellyfin belongs to the services grouped in nas.target: nas-unlock starts
-    # it once the DAS is mounted and nas-lock stops it before exporting.
+    # Tied to its dataset: requires srv-cinema.mount (so starting the mount
+    # starts Jellyfin, and stopping it stops Jellyfin). nas.target pulls
+    # everything in when the DAS is unlocked.
     systemd.services.jellyfin = {
-      wantedBy = lib.mkForce ["nas.target"];
+      wantedBy = lib.mkForce ["nas.target" "srv-cinema.mount"];
       partOf = ["nas.target"];
-      after = ["nas.target"];
-
-      # Never start Jellyfin on top of an unmounted /srv/cinema.
-      unitConfig.ConditionPathIsMountPoint = "/srv/cinema";
+      requires = ["srv-cinema.mount"];
+      after = ["srv-cinema.mount"];
     };
   };
 }

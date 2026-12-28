@@ -40,16 +40,14 @@ in {
 
     networking.firewall.allowedTCPPorts = [8081];
 
-    # Filebrowser belongs to the services grouped in nas.target: nas-unlock
-    # starts it once the DAS is mounted and nas-lock stops it before exporting.
+    # Tied to both of its datasets: requires srv-music.mount and
+    # srv-cinema.mount. nas.target pulls everything in when the DAS is unlocked.
     systemd.services.filebrowser = {
       description = "FileBrowser Quantum";
-      wantedBy = lib.mkForce ["nas.target"];
+      wantedBy = lib.mkForce ["nas.target" "srv-music.mount" "srv-cinema.mount"];
       partOf = ["nas.target"];
-      after = ["nas.target" "network.target"];
-
-      # Never start FileBrowser unless both DAS folders it serves are mounted.
-      unitConfig.ConditionPathIsMountPoint = ["/srv/music" "/srv/cinema"];
+      requires = ["srv-music.mount" "srv-cinema.mount"];
+      after = ["srv-music.mount" "srv-cinema.mount" "network.target"];
 
       environment.FILEBROWSER_CONFIG = "${configFile}";
 
