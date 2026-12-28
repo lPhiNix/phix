@@ -67,8 +67,9 @@ in {
       ACTION=="add", SUBSYSTEM=="block", ENV{ID_PART_ENTRY_NAME}=="disk-das2-luks", ENV{SYSTEMD_WANTS}+="systemd-cryptsetup@das2.service"
 
       # Once the LUKS mapping exists, import the pool and start the DAS services.
-      ACTION=="add", SUBSYSTEM=="block", ENV{DM_NAME}=="das1", ENV{SYSTEMD_WANTS}+="zfs-import-tank.service nas.target"
-      ACTION=="add", SUBSYSTEM=="block", ENV{DM_NAME}=="das2", ENV{SYSTEMD_WANTS}+="zfs-import-tank.service nas.target"
+      # device-mapper emits "change" when cryptsetup creates the mapping.
+      ACTION=="add|change", SUBSYSTEM=="block", ENV{DM_NAME}=="das1", ENV{SYSTEMD_WANTS}+="zfs-import-tank.service nas.target"
+      ACTION=="add|change", SUBSYSTEM=="block", ENV{DM_NAME}=="das2", ENV{SYSTEMD_WANTS}+="zfs-import-tank.service nas.target"
     '';
 
     # Directory that holds the DAS keyfile on the encrypted root.
