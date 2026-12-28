@@ -96,30 +96,32 @@ in {
       datasets
     );
 
-    # Clean shutdown: after the dataset mounts are stopped (which happens
-    # after their services are stopped) export the pool, and only then let
-    # systemd-cryptsetup close the LUKS mappings.
+    # Clean shutdown: mounts stop before preStop exports the pool, and this
+    # unit stops before cryptsetup closes the LUKS mappings. It must be active
+    # during runtime: systemd orders stop jobs, but a unit started at shutdown
+    # always runs after the stop jobs.
     systemd.services.zfs-export-tank = {
       description = "Export ZFS pool \"tank\" on shutdown";
-      wantedBy = ["shutdown.target"];
-      before = [
-        "shutdown.target"
+      wantedBy = ["multi-user.target"];
+      conflicts = ["shutdown.target"];
+      before = ["shutdown.target"] ++ mountUnits;
+      after = [
         "systemd-cryptsetup@das1.service"
         "systemd-cryptsetup@das2.service"
       ];
-      after = mountUnits;
       unitConfig.DefaultDependencies = false;
       path = [pkgs.zfs pkgs.coreutils];
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-      };
-      script = ''
+      script = "true";
+      preStop = ''
         if zpool list -H -o name tank >/dev/null 2>&1; then
           sync
           zpool export tank
         fi
       '';
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
     };
 
     # The pool is imported with `zpool import -N` (no mounting), so systemd
