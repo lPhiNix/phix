@@ -1,16 +1,14 @@
-#   ____            _    _           _
-#  / ___|___   ___ | | _(_)_ __  ___| |_
-# | |   / _ \ / __|| |/ / | '_ \/ __| __|
-# | |__| (_) | (__ |   <| | |_) \__ \ |_
-#  \____\___/ \___||_|\_\_| .__/|___/\__|
-#                         |_|
-# ---------------------------------------
+#    _  ___        _____         __         _ __
+#   / |/ (_)_ __  / ___/__  ____/ /__ ___  (_) /_
+#  /    / /\ \ / / /__/ _ \/ __/  '_// _ \/ / __/
+# /_/|_/_//_\_\  \___/\___/\__/_/\_\/ .__/_/\__/
+#                                  /_/
+# -----------------------------------------------
 # Cockpit nix service module by lPhiNix
 #
 {
   config,
   lib,
-  pkgs,
   ...
 }: {
   options.modules.services.cockpit.enable =
@@ -19,9 +17,12 @@
   config = lib.mkIf config.modules.services.cockpit.enable {
     services.cockpit = {
       enable = true;
-      plugins = [pkgs.cockpit-zfs];
       port = 9090;
       openFirewall = false;
+
+      allowed-origins = [
+        "https://${config.myConfig.domain}:9090"
+      ];
 
       # Do not allow logging into other hosts from this web console.
       settings.WebService.LoginTo = false;
