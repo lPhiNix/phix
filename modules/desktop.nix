@@ -30,7 +30,7 @@
     };
 
     # Unlock the GNOME keyring automatically on login (password-based ly).
-    security.pam.services.ly.enableGnomeKeyring = true;
+    security.pam.services.login.enableGnomeKeyring = true;
 
     # Bluetooth support for devices and audio.
     hardware.bluetooth.enable = true;
