@@ -49,6 +49,7 @@
     if ! zfs list "${pool}/${ds.name}" >/dev/null 2>&1; then
       zfs create -o mountpoint=legacy "${pool}/${ds.name}"
     fi
+    zfs set com.sun:auto-snapshot=true "${pool}/${ds.name}"
   '';
 
   # The pool is imported with `zpool import -N` (no mounting), so systemd owns
@@ -116,6 +117,12 @@ in {
 
     services.zfs.autoScrub.enable = true;
 
+    # Local snapshots for point-in-time recovery.
+    services.zfs.autoSnapshot = {
+      enable = true;
+      flags = "-k -p --utc";
+    };
+
     # LUKS volumes of the DAS. `noauto` keeps them out of cryptsetup.target:
     # the udev rules below start them whenever the disks show up.
     environment.etc.crypttab = {
@@ -130,15 +137,17 @@ in {
     services.udev.extraRules = ''
       # Open the DAS LUKS volumes as soon as their partitions appear (at boot
       # or when the DAS is powered on later).
-      ${lib.concatMapStringsSep "\n" (d:
-        ''ACTION=="add", SUBSYSTEM=="block", ENV{ID_PART_ENTRY_NAME}=="${d.partLabel}", ENV{SYSTEMD_WANTS}+="${cryptsetupUnit d.name}"''
-      ) disks}
+      ${lib.concatMapStringsSep "\n" (
+          d: ''ACTION=="add", SUBSYSTEM=="block", ENV{ID_PART_ENTRY_NAME}=="${d.partLabel}", ENV{SYSTEMD_WANTS}+="${cryptsetupUnit d.name}"''
+        )
+        disks}
 
       # Once the LUKS mapping exists, import the pool and start the DAS services.
       # device-mapper emits "change" when cryptsetup creates the mapping.
-      ${lib.concatMapStringsSep "\n" (d:
-        ''ACTION=="add|change", SUBSYSTEM=="block", ENV{DM_NAME}=="${d.name}", ENV{SYSTEMD_WANTS}+="${importUnit} nas.target"''
-      ) disks}
+      ${lib.concatMapStringsSep "\n" (
+          d: ''ACTION=="add|change", SUBSYSTEM=="block", ENV{DM_NAME}=="${d.name}", ENV{SYSTEMD_WANTS}+="${importUnit} nas.target"''
+        )
+        disks}
     '';
 
     # Directory that holds the DAS keyfile on the encrypted root.
