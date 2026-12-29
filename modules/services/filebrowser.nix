@@ -12,13 +12,15 @@
   ...
 }: let
   cfg = config.modules.services.filebrowser;
+  musicDir = "/srv/music";
+  cinemaDir = "/srv/cinema";
 
   settings = {
     http.port = 8081;
 
     server.sources = [
-      {path = "/srv/music";}
-      {path = "/srv/cinema";}
+      {path = musicDir;}
+      {path = cinemaDir;}
     ];
   };
 
@@ -40,14 +42,19 @@ in {
 
     networking.firewall.allowedTCPPorts = [8081];
 
-    # Tied to both of its datasets: requires srv-music.mount and
-    # srv-cinema.mount. nas.target pulls everything in when the DAS is unlocked.
+    modules.storage.datasets.music = {
+      mountpoint = musicDir;
+      services = ["filebrowser"];
+    };
+
+    modules.storage.datasets.cinema = {
+      mountpoint = cinemaDir;
+      services = ["filebrowser"];
+    };
+
     systemd.services.filebrowser = {
       description = "FileBrowser Quantum";
-      wantedBy = lib.mkForce ["nas.target" "srv-music.mount" "srv-cinema.mount"];
-      partOf = ["nas.target"];
-      requires = ["srv-music.mount" "srv-cinema.mount"];
-      after = ["srv-music.mount" "srv-cinema.mount" "network.target"];
+      after = ["network.target"];
 
       environment.FILEBROWSER_CONFIG = "${configFile}";
 
@@ -61,7 +68,7 @@ in {
         StateDirectory = "filebrowser";
         ExecStart = "${lib.getExe pkgs.filebrowser-quantum}";
 
-        ReadWritePaths = ["/srv/music" "/srv/cinema"];
+        ReadWritePaths = [musicDir cinemaDir];
         ProtectSystem = "strict";
         ProtectHome = true;
         PrivateTmp = true;

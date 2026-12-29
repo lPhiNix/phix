@@ -9,7 +9,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  dataDir = "/srv/music";
+in {
   options.modules.services.navidrome.enable =
     lib.mkEnableOption "Navidrome";
 
@@ -19,23 +21,16 @@
       settings = {
         Address = "0.0.0.0";
         Port = 4533;
-        MusicFolder = "/srv/music"; # DAS
+        MusicFolder = dataDir; # DAS
         EnableInsightsCollector = false;
       };
     };
 
-    modules.storage.datasets.music.mountpoint = "/srv/music";
+    modules.storage.datasets.music = {
+      mountpoint = dataDir;
+      services = ["navidrome"];
+    };
 
     networking.firewall.allowedTCPPorts = [4533];
-
-    # Tied to its dataset: requires srv-music.mount (so starting the mount
-    # starts Navidrome, and stopping it stops Navidrome). nas.target pulls
-    # everything in when the DAS is unlocked.
-    systemd.services.navidrome = {
-      wantedBy = lib.mkForce ["nas.target" "srv-music.mount"];
-      partOf = ["nas.target"];
-      requires = ["srv-music.mount"];
-      after = ["srv-music.mount"];
-    };
   };
 }

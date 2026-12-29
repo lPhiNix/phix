@@ -4,10 +4,11 @@
 # It is applied manually, only when the two DAS disks are connected:
 #
 #   nix run github:nix-community/disko -- \
-#     --mode destroy,format,mount ./disko/das.nix
+#     --mode destroy,format,mount ./hosts/frost/das.nix
 #
 # Running it is destructive: it wipes both disks and creates the LUKS2
-# containers and the ZFS mirror.
+# containers and the ZFS mirror. Datasets are created at runtime by
+# modules.storage (nas-datasets).
 {
   disko.devices = {
     disk = {
@@ -68,12 +69,6 @@
       };
 
       mountpoint = "/srv";
-
-      datasets.git = {
-        type = "zfs_fs";
-        mountpoint = "/srv/git";
-        options."com.sun:auto-snapshot" = "true";
-      };
     };
   };
 }

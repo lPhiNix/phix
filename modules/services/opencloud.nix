@@ -11,7 +11,9 @@
   lib,
   pkgs,
   ...
-}: {
+}: let
+  dataDir = "/srv/cloud";
+in {
   options.modules.services.opencloud.enable =
     lib.mkEnableOption "OpenCloud";
 
@@ -25,25 +27,18 @@
       # is an upgrade; the reverse is a downgrade, which OpenCloud refuses.
       package = pkgs.opencloud;
 
-      stateDir = "/srv/cloud"; # DAS
+      stateDir = dataDir; # DAS
       address = "0.0.0.0";
       port = 9200;
       url = "https://${config.myConfig.domain}:9200";
     };
 
-    modules.storage.datasets.cloud.mountpoint = "/srv/cloud";
+    modules.storage.datasets.cloud = {
+      mountpoint = dataDir;
+      services = ["opencloud"];
+    };
 
     networking.firewall.allowedTCPPorts = [9200];
-
-    # Tied to its dataset: requires srv-cloud.mount (so starting the mount
-    # starts OpenCloud, and stopping it stops OpenCloud). nas.target pulls
-    # everything in when the DAS is unlocked.
-    systemd.services.opencloud = {
-      wantedBy = lib.mkForce ["nas.target" "srv-cloud.mount"];
-      partOf = ["nas.target"];
-      requires = ["srv-cloud.mount"];
-      after = ["srv-cloud.mount"];
-    };
 
     # The module generates /etc/opencloud/opencloud.yaml once and never migrates
     # it. On a major upgrade, refresh it and apply the diff by hand:

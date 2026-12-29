@@ -10,7 +10,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  dataDir = "/srv/git";
+in {
   options.modules.services.forgejo.enable =
     lib.mkEnableOption "Forgejo";
 
@@ -18,7 +20,7 @@
     services.forgejo = {
       enable = true;
       stateDir = "/var/lib/forgejo"; # NVMe
-      repositoryRoot = "/srv/git/repositories"; # DAS
+      repositoryRoot = "${dataDir}/repositories"; # DAS
       database.type = "sqlite3";
 
       settings.server = {
@@ -33,18 +35,11 @@
       settings.service.DISABLE_REGISTRATION = true;
     };
 
-    modules.storage.datasets.git.mountpoint = "/srv/git";
+    modules.storage.datasets.git = {
+      mountpoint = dataDir;
+      services = ["forgejo"];
+    };
 
     networking.firewall.allowedTCPPorts = [3000];
-
-    # Tied to its dataset: requires srv-git.mount (so starting the mount starts
-    # Forgejo, and stopping it stops Forgejo). nas.target pulls everything in
-    # when the DAS is unlocked.
-    systemd.services.forgejo = {
-      wantedBy = lib.mkForce ["nas.target" "srv-git.mount"];
-      partOf = ["nas.target"];
-      requires = ["srv-git.mount"];
-      after = ["srv-git.mount"];
-    };
   };
 }

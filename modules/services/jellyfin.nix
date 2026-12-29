@@ -10,7 +10,9 @@
   config,
   lib,
   ...
-}: {
+}: let
+  dataDir = "/srv/cinema";
+in {
   options.modules.services.jellyfin.enable =
     lib.mkEnableOption "Jellyfin";
 
@@ -46,21 +48,14 @@
     # Access to the /dev/dri/renderD128 node (alongside the module's DeviceAllow).
     users.users.jellyfin.extraGroups = ["render" "video"];
 
-    modules.storage.datasets.cinema.mountpoint = "/srv/cinema";
+    modules.storage.datasets.cinema = {
+      mountpoint = dataDir;
+      services = ["jellyfin"];
+    };
 
     # Copy media as the primary user; Jellyfin reads it through the group.
     systemd.tmpfiles.rules = [
-      "d /srv/cinema 2775 ${config.myConfig.username} jellyfin -"
+      "d ${dataDir} 2775 ${config.myConfig.username} jellyfin -"
     ];
-
-    # Tied to its dataset: requires srv-cinema.mount (so starting the mount
-    # starts Jellyfin, and stopping it stops Jellyfin). nas.target pulls
-    # everything in when the DAS is unlocked.
-    systemd.services.jellyfin = {
-      wantedBy = lib.mkForce ["nas.target" "srv-cinema.mount"];
-      partOf = ["nas.target"];
-      requires = ["srv-cinema.mount"];
-      after = ["srv-cinema.mount"];
-    };
   };
 }

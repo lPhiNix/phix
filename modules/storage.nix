@@ -17,22 +17,88 @@
 }: let
   cfg = config.modules.storage;
 
-  # /srv/music -> srv-music.mount
+  pool = "tank";
+  keyFile = "/var/lib/nas/das.key";
+  importUnit = "zfs-import-${pool}.service";
+
+  # /srv/example -> srv-example.mount
   mountUnitFor = ds: "${lib.replaceStrings ["/"] ["-"] (lib.removePrefix "/" ds.mountpoint)}.mount";
 
   datasets = lib.mapAttrsToList (name: ds: ds // {inherit name;}) cfg.datasets;
   mountUnits = map mountUnitFor datasets;
 
-  keyFile = "/var/lib/nas/das.key";
+  # { name = "das1"; partLabel = "disk-das1-luks"; } ...
+  disks = lib.mapAttrsToList (name: partLabel: {inherit name partLabel;}) cfg.dasDisks;
+  cryptsetupUnit = name: "systemd-cryptsetup@${name}.service";
+  cryptsetupUnits = map (d: cryptsetupUnit d.name) disks;
+
+  # Services tied to datasets, grouped into the mount units they depend on.
+  nasServices = lib.unique (lib.concatMap (ds: ds.services) datasets);
+  mountsFor = svc: map mountUnitFor (builtins.filter (ds: builtins.elem svc ds.services) datasets);
+
+  tiedServices = lib.genAttrs nasServices (svc: let
+    mounts = mountsFor svc;
+  in {
+    wantedBy = lib.mkForce (["nas.target"] ++ mounts);
+    partOf = ["nas.target"];
+    requires = mounts;
+    after = mounts;
+  });
+
+  ensureDataset = ds: ''
+    if ! zfs list "${pool}/${ds.name}" >/dev/null 2>&1; then
+      zfs create -o mountpoint=legacy "${pool}/${ds.name}"
+    fi
+  '';
+
+  # The pool is imported with `zpool import -N` (no mounting), so systemd owns
+  # every mount. Create missing datasets as legacy from systemd and apply
+  # tmpfiles once the datasets are available.
+  datasetsUnit = {
+    description = "Create missing DAS datasets";
+    # wantedBy (not requiredBy): mounts still wait for it via `before`, but
+    # changing this unit on deploy won't unmount them and stop their services.
+    wantedBy = mountUnits;
+    before = mountUnits;
+    after = [importUnit];
+    requires = [importUnit];
+    # Same as the generated zfs-import service: no implicit default
+    # dependencies, otherwise the ordering against sysinit/local-fs.target
+    # creates a cycle at shutdown and breaks the stop order (export must
+    # precede cryptsetup).
+    unitConfig.DefaultDependencies = false;
+    path = [pkgs.zfs pkgs.coreutils pkgs.systemd];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      ${lib.concatStringsSep "\n" (map ensureDataset datasets)}
+      systemd-tmpfiles --create
+    '';
+  };
 in {
   options.modules.storage = {
     enable = lib.mkEnableOption "Storage (ZFS)";
 
+    dasDisks = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = {};
+      description = "DAS LUKS volumes: mapper name to GPT partition label.";
+    };
+
     datasets = lib.mkOption {
       type = lib.types.attrsOf (lib.types.submodule {
-        options.mountpoint = lib.mkOption {
-          type = lib.types.str;
-          description = "Mount point of the dataset under tank.";
+        options = {
+          mountpoint = lib.mkOption {
+            type = lib.types.str;
+            description = "Mount point of the dataset in the pool.";
+          };
+          services = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [];
+            description = "Systemd services that require this dataset's mount.";
+          };
         };
       });
       default = {};
@@ -43,7 +109,7 @@ in {
   config = lib.mkIf cfg.enable {
     boot.supportedFilesystems = ["zfs"];
     boot.zfs.forceImportRoot = false;
-    boot.zfs.extraPools = ["tank"];
+    boot.zfs.extraPools = [pool];
 
     # HDDs in the DAS: TRIM is not useful.
     services.zfs.trim.enable = false;
@@ -54,27 +120,30 @@ in {
     # the udev rules below start them whenever the disks show up.
     environment.etc.crypttab = {
       enable = true;
-      text = ''
-        das1 /dev/disk/by-partlabel/disk-das1-luks ${keyFile} luks,discard,noauto
-        das2 /dev/disk/by-partlabel/disk-das2-luks ${keyFile} luks,discard,noauto
-      '';
+      text =
+        lib.concatStringsSep "\n" (
+          map (d: "${d.name} /dev/disk/by-partlabel/${d.partLabel} ${keyFile} luks,discard,noauto") disks
+        )
+        + "\n";
     };
 
     services.udev.extraRules = ''
       # Open the DAS LUKS volumes as soon as their partitions appear (at boot
       # or when the DAS is powered on later).
-      ACTION=="add", SUBSYSTEM=="block", ENV{ID_PART_ENTRY_NAME}=="disk-das1-luks", ENV{SYSTEMD_WANTS}+="systemd-cryptsetup@das1.service"
-      ACTION=="add", SUBSYSTEM=="block", ENV{ID_PART_ENTRY_NAME}=="disk-das2-luks", ENV{SYSTEMD_WANTS}+="systemd-cryptsetup@das2.service"
+      ${lib.concatMapStringsSep "\n" (d:
+        ''ACTION=="add", SUBSYSTEM=="block", ENV{ID_PART_ENTRY_NAME}=="${d.partLabel}", ENV{SYSTEMD_WANTS}+="${cryptsetupUnit d.name}"''
+      ) disks}
 
       # Once the LUKS mapping exists, import the pool and start the DAS services.
       # device-mapper emits "change" when cryptsetup creates the mapping.
-      ACTION=="add|change", SUBSYSTEM=="block", ENV{DM_NAME}=="das1", ENV{SYSTEMD_WANTS}+="zfs-import-tank.service nas.target"
-      ACTION=="add|change", SUBSYSTEM=="block", ENV{DM_NAME}=="das2", ENV{SYSTEMD_WANTS}+="zfs-import-tank.service nas.target"
+      ${lib.concatMapStringsSep "\n" (d:
+        ''ACTION=="add|change", SUBSYSTEM=="block", ENV{DM_NAME}=="${d.name}", ENV{SYSTEMD_WANTS}+="${importUnit} nas.target"''
+      ) disks}
     '';
 
     # Directory that holds the DAS keyfile on the encrypted root.
     systemd.tmpfiles.rules = [
-      "d /var/lib/nas 0700 root root -"
+      "d ${builtins.dirOf keyFile} 0700 root root -"
     ];
 
     # Services that need the encrypted DAS join this target.
@@ -85,78 +154,40 @@ in {
 
     # One systemd mount unit per dataset. `noauto` keeps them out of
     # local-fs.target: each mount unit is started on demand by the services
-    # that require it (which in turn pulls zfs-import-tank.service).
+    # that require it (which in turn pulls the generated zfs-import service).
     fileSystems = lib.listToAttrs (
       map (ds:
         lib.nameValuePair ds.mountpoint {
-          device = "tank/${ds.name}";
+          device = "${pool}/${ds.name}";
           fsType = "zfs";
           options = ["noauto"];
         })
       datasets
     );
 
-    # Clean shutdown: mounts stop before preStop exports the pool, and this
-    # unit stops before cryptsetup closes the LUKS mappings. It must be active
-    # during runtime: systemd orders stop jobs, but a unit started at shutdown
-    # always runs after the stop jobs.
-    systemd.services.zfs-export-tank = {
-      description = "Export ZFS pool \"tank\" on shutdown";
-      wantedBy = ["multi-user.target"];
-      conflicts = ["shutdown.target"];
-      before = ["shutdown.target"] ++ mountUnits;
-      after = [
-        "systemd-cryptsetup@das1.service"
-        "systemd-cryptsetup@das2.service"
-      ];
-      unitConfig.DefaultDependencies = false;
-      path = [pkgs.zfs pkgs.coreutils];
-      script = "true";
-      preStop = ''
-        if zpool list -H -o name tank >/dev/null 2>&1; then
-          sync
-          zpool export tank
-        fi
-      '';
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-      };
-    };
-
-    # The pool is imported with `zpool import -N` (no mounting), so systemd
-    # owns every mount. Create missing datasets as legacy from systemd and
-    # apply tmpfiles once the datasets are available.
-    systemd.services.nas-datasets = {
-      description = "Create missing DAS datasets";
-      requiredBy = mountUnits;
-      before = mountUnits;
-      after = ["zfs-import-tank.service"];
-      requires = ["zfs-import-tank.service"];
-      # Same as zfs-import-tank: no implicit default dependencies, otherwise
-      # the ordering against sysinit/local-fs.target creates a cycle at
-      # shutdown and breaks the stop order (export must precede cryptsetup).
-      unitConfig.DefaultDependencies = false;
-      path = [pkgs.zfs pkgs.coreutils pkgs.systemd];
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-      };
-      script = ''
-        ${lib.concatStringsSep "\n" (map (ds: ''
-            if zfs list "tank/${ds.name}" >/dev/null 2>&1; then
-              if [ "$(zfs get -H -o value mountpoint "tank/${ds.name}")" != "legacy" ]; then
-                echo "  tank/${ds.name}: mountpoint -> legacy"
-                zfs set mountpoint=legacy "tank/${ds.name}"
-              fi
-            else
-              echo "  tank/${ds.name}: creating"
-              zfs create -o mountpoint=legacy "tank/${ds.name}"
+    # Tie every service declared on a dataset to its mount units: starting the
+    # mount starts the service, stopping it stops the service, and nas.target
+    # pulls everything in when the DAS is unlocked.
+    #
+    # The generated import unit is active while the pool is imported and
+    # NixOS already orders it before every mount. Reuse its stop phase to
+    # export the pool before cryptsetup closes the LUKS mappings.
+    systemd.services =
+      tiedServices
+      // {
+        "zfs-import-${pool}" = {
+          after = cryptsetupUnits;
+          path = [pkgs.zfs pkgs.coreutils];
+          restartIfChanged = false;
+          preStop = ''
+            if zpool list -H -o name ${pool} >/dev/null 2>&1; then
+              sync
+              zpool export ${pool}
             fi
-          '')
-          datasets)}
-        systemd-tmpfiles --create
-      '';
-    };
+          '';
+        };
+
+        "nas-datasets" = datasetsUnit;
+      };
   };
 }

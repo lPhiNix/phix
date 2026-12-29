@@ -50,7 +50,13 @@
 
   modules.virtualisation.enable = true;
   modules.audio.enable = true;
-  modules.storage.enable = true;
+  modules.storage = {
+    enable = true;
+    dasDisks = {
+      das1 = "disk-das1-luks";
+      das2 = "disk-das2-luks";
+    };
+  };
 
   system.stateVersion = "26.05";
 }
