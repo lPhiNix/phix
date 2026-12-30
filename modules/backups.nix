@@ -120,7 +120,7 @@ in {
     services.restic.backups = {
       ${host} = {
         initialize = true;
-        repository = "rclone:filen:restic/${host}";
+        repository = "rclone:filen:backups/${host}/restic";
         passwordFile = "/var/lib/restic/restic-password";
         rcloneConfigFile = "/var/lib/restic/rclone.conf";
 
