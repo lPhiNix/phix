@@ -43,13 +43,13 @@
       smartmon.enable = true;
     };
 
-    modules.backups.paths = ["/var/lib/beszel-hub" "/etc/beszel-agent.env"];
+    modules.backups.paths = ["/var/lib/private/beszel-hub" "/etc/beszel-agent.env"];
     modules.backups.exclude = [
-      "/var/lib/beszel-hub/*.db*"
-      "/var/lib/beszel-hub/*/*.db*"
+      "/var/lib/private/beszel-hub/*.db*"
+      "/var/lib/private/beszel-hub/*/*.db*"
     ];
     modules.backups.sqliteDirs."beszel-hub" = {
-      path = "/var/lib/beszel-hub";
+      path = "/var/lib/private/beszel-hub";
       depth = 2;
     };
 
