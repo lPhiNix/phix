@@ -50,7 +50,7 @@
       # PostgreSQL: dump roles and each declared database consistently.
       runuser -u postgres -- pg_dumpall --globals-only > ${stagingDir}/postgresql-globals.sql
       ${lib.concatMapStringsSep "\n" (db: ''
-        runuser -u postgres -- pg_dump -Fc --file=${lib.escapeShellArg "${stagingDir}/postgresql-${db}.dump"} ${lib.escapeShellArg db}
+        runuser -u postgres -- pg_dump -Fc ${lib.escapeShellArg db} > ${lib.escapeShellArg "${stagingDir}/postgresql-${db}.dump"}
       '') cfg.postgresDatabases}
     ''}
 
@@ -166,7 +166,7 @@ in {
           bash
         ])
         ++ lib.optional hasSqlite pkgs.sqlite
-        ++ lib.optional hasPostgres pkgs.postgresql
+        ++ lib.optional hasPostgres config.services.postgresql.package
         ++ lib.optional hasPostgres pkgs.util-linux
         ++ lib.optional (cfg.sqliteDirs != {}) pkgs.findutils;
     };
