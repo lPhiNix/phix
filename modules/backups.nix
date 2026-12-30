@@ -50,25 +50,28 @@
       # PostgreSQL: dump roles and each declared database consistently.
       runuser -u postgres -- pg_dumpall --globals-only > ${stagingDir}/postgresql-globals.sql
       ${lib.concatMapStringsSep "\n" (db: ''
-        runuser -u postgres -- pg_dump -Fc ${lib.escapeShellArg db} > ${lib.escapeShellArg "${stagingDir}/postgresql-${db}.dump"}
-      '') cfg.postgresDatabases}
+          runuser -u postgres -- pg_dump -Fc ${lib.escapeShellArg db} > ${lib.escapeShellArg "${stagingDir}/postgresql-${db}.dump"}
+        '')
+        cfg.postgresDatabases}
     ''}
 
     ${lib.optionalString (cfg.sqlite != {}) (
       lib.concatStringsSep "\n" (lib.mapAttrsToList (name: db: ''
-        dump_sqlite ${lib.escapeShellArg db} ${lib.escapeShellArg "${stagingDir}/sqlite-${name}.sqlite"}
-      '') cfg.sqlite)
+          dump_sqlite ${lib.escapeShellArg db} ${lib.escapeShellArg "${stagingDir}/sqlite-${name}.sqlite"}
+        '')
+        cfg.sqlite)
     )}
 
     ${lib.optionalString (cfg.sqliteDirs != {}) (
       lib.concatStringsSep "\n" (lib.mapAttrsToList (name: dir: ''
-        if [ -d ${lib.escapeShellArg dir.path} ]; then
-          find ${lib.escapeShellArg dir.path} -maxdepth ${toString dir.depth} -type f \( -name '*.db' -o -name '*.sqlite' \) -print0 |
-            while IFS= read -r -d "" db; do
-              dump_sqlite "$db" "${stagingDir}/${name}-$(basename "$db")"
-            done
-        fi
-      '') cfg.sqliteDirs)
+          if [ -d ${lib.escapeShellArg dir.path} ]; then
+            find ${lib.escapeShellArg dir.path} -maxdepth ${toString dir.depth} -type f \( -name '*.db' -o -name '*.sqlite' \) -print0 |
+              while IFS= read -r -d "" db; do
+                dump_sqlite "$db" "${stagingDir}/${name}-$(basename "$db")"
+              done
+          fi
+        '')
+        cfg.sqliteDirs)
     )}
   '';
 in {
