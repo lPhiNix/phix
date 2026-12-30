@@ -43,6 +43,16 @@
       smartmon.enable = true;
     };
 
+    modules.backups.paths = ["/var/lib/beszel-hub" "/etc/beszel-agent.env"];
+    modules.backups.exclude = [
+      "/var/lib/beszel-hub/*.db*"
+      "/var/lib/beszel-hub/*/*.db*"
+    ];
+    modules.backups.sqliteDirs."beszel-hub" = {
+      path = "/var/lib/beszel-hub";
+      depth = 2;
+    };
+
     # The agent exits if KEY is missing, and the key can only be read from the
     # hub UI after its first start. Skip the unit until the file exists instead
     # of crash-looping.

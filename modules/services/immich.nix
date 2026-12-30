@@ -32,6 +32,10 @@ in {
       services = ["immich-server"];
     };
 
+    modules.backups.paths = ["/var/lib/immich"];
+    modules.backups.exclude = ["/var/lib/immich/cache"];
+    modules.backups.postgresDatabases = ["immich"];
+
     systemd.tmpfiles.rules = [
       "d ${dataDir} 0700 immich immich -"
     ];

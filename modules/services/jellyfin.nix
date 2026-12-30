@@ -53,6 +53,15 @@ in {
       services = ["jellyfin"];
     };
 
+    modules.backups.paths = ["/var/lib/jellyfin"];
+    modules.backups.exclude = [
+      "/var/lib/jellyfin/cache"
+      "/var/lib/jellyfin/log"
+      "/var/lib/jellyfin/transcodes"
+      "/var/lib/jellyfin/data/*.db*"
+    ];
+    modules.backups.sqliteDirs.jellyfin = {path = "/var/lib/jellyfin/data";};
+
     # Copy media as the primary user; Jellyfin reads it through the group.
     systemd.tmpfiles.rules = [
       "d ${dataDir} 2775 ${config.myConfig.username} jellyfin -"

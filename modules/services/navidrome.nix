@@ -31,6 +31,13 @@ in {
       services = ["navidrome"];
     };
 
+    modules.backups.paths = ["/var/lib/navidrome"];
+    modules.backups.exclude = [
+      "/var/lib/navidrome/cache"
+      "/var/lib/navidrome/navidrome.db*"
+    ];
+    modules.backups.sqlite.navidrome = "/var/lib/navidrome/navidrome.db";
+
     networking.firewall.allowedTCPPorts = [4533];
   };
 }

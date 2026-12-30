@@ -24,6 +24,7 @@
     ./gaming.nix
     ./virtualisation.nix
     ./storage.nix
+    ./backups.nix
     ./power.nix
     ./recording.nix
     ./shell.nix

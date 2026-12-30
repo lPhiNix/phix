@@ -52,6 +52,13 @@ in {
       services = ["filebrowser"];
     };
 
+    modules.backups.paths = ["/var/lib/filebrowser"];
+    modules.backups.exclude = [
+      "/var/lib/filebrowser/tmp"
+      "/var/lib/filebrowser/filebrowser.sqlite*"
+    ];
+    modules.backups.sqlite.filebrowser = "/var/lib/filebrowser/filebrowser.sqlite";
+
     systemd.services.filebrowser = {
       description = "FileBrowser Quantum";
       after = ["network.target"];

@@ -40,6 +40,10 @@ in {
       services = ["forgejo"];
     };
 
+    modules.backups.paths = ["/var/lib/forgejo"];
+    modules.backups.exclude = ["/var/lib/forgejo/data/forgejo.db*"];
+    modules.backups.sqlite.forgejo = "/var/lib/forgejo/data/forgejo.db";
+
     networking.firewall.allowedTCPPorts = [3000];
   };
 }

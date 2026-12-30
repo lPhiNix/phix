@@ -38,6 +38,8 @@ in {
       services = ["opencloud"];
     };
 
+    modules.backups.paths = ["/etc/opencloud"];
+
     networking.firewall.allowedTCPPorts = [9200];
 
     # The module generates /etc/opencloud/opencloud.yaml once and never migrates

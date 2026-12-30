@@ -57,6 +57,7 @@
       das2 = "disk-das2-luks";
     };
   };
+  modules.backups.enable = true;
 
   system.stateVersion = "26.05";
 }
