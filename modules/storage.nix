@@ -13,6 +13,7 @@
   config,
   lib,
   pkgs,
+  utils,
   ...
 }: let
   cfg = config.modules.storage;
@@ -21,11 +22,8 @@
   keyFile = "/var/lib/nas/das.key";
   importUnit = "zfs-import-${pool}.service";
 
-  # /srv/example -> srv-example.mount
-  mountUnitFor = ds: "${lib.replaceStrings ["/"] ["-"] (lib.removePrefix "/" ds.mountpoint)}.mount";
-
   datasets = lib.mapAttrsToList (name: ds: ds // {inherit name;}) cfg.datasets;
-  mountUnits = map mountUnitFor datasets;
+  mountUnits = map (ds: ds.mountUnit) datasets;
 
   # { name = "das1"; partLabel = "disk-das1-luks"; } ...
   disks = lib.mapAttrsToList (name: partLabel: {inherit name partLabel;}) cfg.dasDisks;
@@ -34,7 +32,7 @@
 
   # Services tied to datasets, grouped into the mount units they depend on.
   nasServices = lib.unique (lib.concatMap (ds: ds.services) datasets);
-  mountsFor = svc: map mountUnitFor (builtins.filter (ds: builtins.elem svc ds.services) datasets);
+  mountsFor = svc: map (ds: ds.mountUnit) (builtins.filter (ds: builtins.elem svc ds.services) datasets);
 
   tiedServices = lib.genAttrs nasServices (svc: let
     mounts = mountsFor svc;
@@ -89,7 +87,7 @@ in {
     };
 
     datasets = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
+      type = lib.types.attrsOf (lib.types.submodule ({config, ...}: {
         options = {
           mountpoint = lib.mkOption {
             type = lib.types.str;
@@ -100,8 +98,19 @@ in {
             default = [];
             description = "Systemd services that require this dataset's mount.";
           };
+          backup = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Include this dataset in restic backups.";
+          };
+          mountUnit = lib.mkOption {
+            type = lib.types.str;
+            readOnly = true;
+            default = "${utils.escapeSystemdPath config.mountpoint}.mount";
+            description = "Systemd mount unit for this dataset.";
+          };
         };
-      });
+      }));
       default = {};
       description = "ZFS datasets that must exist on the encrypted DAS.";
     };
