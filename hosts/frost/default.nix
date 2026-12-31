@@ -7,7 +7,9 @@
 # Frost host nix configuration by lPhiNix
 #
 {
+  config,
   inputs,
+  lib,
   pkgs,
   ...
 }: {
@@ -19,6 +21,9 @@
 
     # Authorized SSH keys (mesh).
     ./keys.nix
+
+    # Host-specific network configuration.
+    ./vpn.nix
 
     # Services enabled on this host.
     ./services.nix
@@ -57,7 +62,13 @@
       das2 = "disk-das2-luks";
     };
   };
-  modules.backups.enable = true;
+  modules.backups = {
+    enable = true;
+    paths =
+      lib.optionals config.modules.proxy.enable [config.modules.proxy.stateDir]
+      ++ lib.optional config.modules.vpn.enable config.modules.vpn.stateDir;
+  };
+  modules.proxy.enable = true;
 
   system.stateVersion = "26.05";
 }

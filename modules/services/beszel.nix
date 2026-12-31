@@ -9,7 +9,10 @@
   config,
   lib,
   ...
-}: {
+}: let
+  port = 8090;
+  subdomain = "beszel";
+in {
   options.modules.services.beszel.enable =
     lib.mkEnableOption "Beszel";
 
@@ -17,10 +20,13 @@
     services.beszel.hub = {
       enable = true;
       host = "0.0.0.0";
-      port = 8090;
+      port = port;
 
       environment = {
-        APP_URL = "http://${config.myConfig.domain}:8090";
+        APP_URL =
+          if config.modules.proxy.enable
+          then "https://${subdomain}.${config.myConfig.domain}"
+          else "http://${config.myConfig.domain}:${toString port}";
       };
     };
 
@@ -58,6 +64,11 @@
     # of crash-looping.
     systemd.services.beszel-agent.unitConfig.ConditionPathExists = "/etc/beszel-agent.env";
 
-    networking.firewall.allowedTCPPorts = [8090];
+    modules.proxy.routes.monitor = {
+      inherit subdomain;
+      port = port;
+    };
+
+    networking.firewall.allowedTCPPorts = [port];
   };
 }

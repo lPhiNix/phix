@@ -12,6 +12,7 @@
   ...
 }: let
   dataDir = "/srv/cinema";
+  port = 8096;
 in {
   options.modules.services.jellyfin.enable =
     lib.mkEnableOption "Jellyfin";
@@ -61,6 +62,11 @@ in {
       "/var/lib/jellyfin/data/*.db*"
     ];
     modules.backups.sqliteDirs.jellyfin = {path = "/var/lib/jellyfin/data";};
+
+    modules.proxy.routes.cinema = {
+      subdomain = "jellyfin";
+      port = port;
+    };
 
     # Copy media as the primary user; Jellyfin reads it through the group.
     systemd.tmpfiles.rules = [

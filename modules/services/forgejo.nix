@@ -12,6 +12,8 @@
   ...
 }: let
   dataDir = "/srv/git";
+  port = 3000;
+  subdomain = "forgejo";
 in {
   options.modules.services.forgejo.enable =
     lib.mkEnableOption "Forgejo";
@@ -25,8 +27,11 @@ in {
 
       settings.server = {
         DOMAIN = config.myConfig.domain;
-        ROOT_URL = "http://${config.myConfig.domain}:3000/";
-        HTTP_PORT = 3000;
+        ROOT_URL =
+          if config.modules.proxy.enable
+          then "https://${subdomain}.${config.myConfig.domain}/"
+          else "http://${config.myConfig.domain}:${toString port}/";
+        HTTP_PORT = port;
 
         # HTTP only for now; Git over SSH can be added later.
         DISABLE_SSH = true;
@@ -44,6 +49,11 @@ in {
     modules.backups.exclude = ["/var/lib/forgejo/data/forgejo.db*"];
     modules.backups.sqlite.forgejo = "/var/lib/forgejo/data/forgejo.db";
 
-    networking.firewall.allowedTCPPorts = [3000];
+    modules.proxy.routes.git = {
+      inherit subdomain;
+      port = port;
+    };
+
+    networking.firewall.allowedTCPPorts = [port];
   };
 }

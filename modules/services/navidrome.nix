@@ -11,6 +11,7 @@
   ...
 }: let
   dataDir = "/srv/music";
+  port = 4533;
 in {
   options.modules.services.navidrome.enable =
     lib.mkEnableOption "Navidrome";
@@ -20,7 +21,7 @@ in {
       enable = true;
       settings = {
         Address = "0.0.0.0";
-        Port = 4533;
+        Port = port;
         MusicFolder = dataDir; # DAS
         EnableInsightsCollector = false;
       };
@@ -38,6 +39,11 @@ in {
     ];
     modules.backups.sqlite.navidrome = "/var/lib/navidrome/navidrome.db";
 
-    networking.firewall.allowedTCPPorts = [4533];
+    modules.proxy.routes.music = {
+      subdomain = "navidrome";
+      port = port;
+    };
+
+    networking.firewall.allowedTCPPorts = [port];
   };
 }

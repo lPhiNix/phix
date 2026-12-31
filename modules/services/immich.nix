@@ -11,6 +11,7 @@
   ...
 }: let
   dataDir = "/srv/gallery";
+  port = 2283;
 in {
   options.modules.services.immich.enable =
     lib.mkEnableOption "Immich";
@@ -20,7 +21,7 @@ in {
       enable = true;
       mediaLocation = dataDir; # DAS
       host = "0.0.0.0";
-      port = 2283;
+      port = port;
       openFirewall = true;
 
       # AMD Radeon 780M via VAAPI.
@@ -35,6 +36,11 @@ in {
     modules.backups.paths = ["/var/lib/immich"];
     modules.backups.exclude = ["/var/lib/immich/cache"];
     modules.backups.postgresDatabases = ["immich"];
+
+    modules.proxy.routes.gallery = {
+      subdomain = "immich";
+      port = port;
+    };
 
     systemd.tmpfiles.rules = [
       "d ${dataDir} 0700 immich immich -"

@@ -14,9 +14,10 @@
   cfg = config.modules.services.filebrowser;
   musicDir = "/srv/music";
   cinemaDir = "/srv/cinema";
+  port = 8081;
 
   settings = {
-    http.port = 8081;
+    http.port = port;
 
     server.sources = [
       {path = musicDir;}
@@ -40,7 +41,7 @@ in {
     # Write access to the DAS folders consumed by Navidrome and Jellyfin.
     users.users.filebrowser.extraGroups = ["navidrome" "jellyfin"];
 
-    networking.firewall.allowedTCPPorts = [8081];
+    networking.firewall.allowedTCPPorts = [port];
 
     modules.storage.datasets.music = {
       mountpoint = musicDir;
@@ -58,6 +59,11 @@ in {
       "/var/lib/filebrowser/filebrowser.sqlite*"
     ];
     modules.backups.sqlite.filebrowser = "/var/lib/filebrowser/filebrowser.sqlite";
+
+    modules.proxy.routes.files = {
+      subdomain = "filebrowser";
+      port = port;
+    };
 
     systemd.services.filebrowser = {
       description = "FileBrowser Quantum";

@@ -1,9 +1,9 @@
-#   _  ___        ____                _______             __
-#  / |/ (_)_ __  / __ \___  ___ ___  / ___/ /__  __ _____/ /
-# /    / /\ \ / / /_/ / _ \/ -_) _ \/ /__/ / _ \/ // / _  /
-#/_/|_/_//_\_\  \____/ .__/\__/_//_/\___/_/\___/\_,_/\_,_/
-#                   /_/
-# ----------------------------------------------
+#    _  ___        ____                _______             __
+#   / |/ (_)_ __  / __ \___  ___ ___  / ___/ /__  __ _____/ /
+#  /    / /\ \ / / /_/ / _ \/ -_) _ \/ /__/ / _ \/ // / _  /
+# /_/|_/_//_\_\  \____/ .__/\__/_//_/\___/_/\___/\_,_/\_,_/
+#                    /_/
+# -----------------------------------------------------------
 # OpenCloud nix service module by lPhiNix
 #
 {
@@ -13,6 +13,8 @@
   ...
 }: let
   dataDir = "/srv/cloud";
+  port = 9200;
+  subdomain = "opencloud";
 in {
   options.modules.services.opencloud.enable =
     lib.mkEnableOption "OpenCloud";
@@ -29,8 +31,11 @@ in {
 
       stateDir = dataDir; # DAS
       address = "0.0.0.0";
-      port = 9200;
-      url = "https://${config.myConfig.domain}:9200";
+      port = port;
+      url =
+        if config.modules.proxy.enable
+        then "https://${subdomain}.${config.myConfig.domain}"
+        else "https://${config.myConfig.domain}:${toString port}";
     };
 
     modules.storage.datasets.cloud = {
@@ -40,7 +45,14 @@ in {
 
     modules.backups.paths = ["/etc/opencloud"];
 
-    networking.firewall.allowedTCPPorts = [9200];
+    modules.proxy.routes.cloud = {
+      inherit subdomain;
+      port = port;
+      scheme = "https";
+      tlsInsecure = true;
+    };
+
+    networking.firewall.allowedTCPPorts = [port];
 
     # The module generates /etc/opencloud/opencloud.yaml once and never migrates
     # it. On a major upgrade, refresh it and apply the diff by hand:

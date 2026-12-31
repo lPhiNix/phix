@@ -25,6 +25,8 @@
     ./virtualisation.nix
     ./storage.nix
     ./backups.nix
+    ./vpn.nix
+    ./proxy.nix
     ./power.nix
     ./recording.nix
     ./shell.nix
