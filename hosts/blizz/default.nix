@@ -6,7 +6,7 @@
 # ---------------------------------------
 # Blizz host nix configuration by lPhiNix
 #
-{inputs, ...}: {
+{inputs, pkgs, ...}: {
   imports = [
     # Machine
     ./hardware.nix
@@ -33,6 +33,8 @@
 
   # Host-specific NixOS options
   time.timeZone = "Europe/Madrid";
+
+  environment.systemPackages = [pkgs.wireguard-tools];
 
   # Sign locally built store paths so remote hosts can trust them.
   nix.settings.secret-key-files = [

@@ -6,7 +6,7 @@
 # --------------------------------------
 # Noir host nix configuration by lPhiNix
 #
-{inputs, ...}: {
+{inputs, pkgs, ...}: {
   imports = [
     # Machine
     ./hardware.nix
@@ -37,6 +37,8 @@
 
   # Host-specific NixOS options
   time.timeZone = "Europe/Madrid";
+
+  environment.systemPackages = [pkgs.wireguard-tools];
 
   # Unlock the root LUKS (main) with the YubiKey FIDO2 token; the passphrase
   # stays enrolled as a fallback.
