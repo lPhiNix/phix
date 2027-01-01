@@ -29,7 +29,7 @@ in {
   modules.proxy.listenAddresses = [vpnIp];
 
   networking.firewall.interfaces.${vpn.interfaceName}.allowedTCPPorts =
-    lib.optional config.modules.proxy.enable 443;
+    [22] ++ lib.optional config.modules.proxy.enable 443;
 
   systemd.services.caddy = lib.mkIf config.modules.proxy.enable {
     requires = ["wireguard-${vpn.interfaceName}.service"];

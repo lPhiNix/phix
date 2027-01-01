@@ -53,7 +53,10 @@
 
   environment.systemPackages = [pkgs.kitty.terminfo];
 
-  modules.virtualisation.enable = true;
+  # SSH only on the wired LAN interface; WireGuard access is configured in vpn.nix.
+  services.openssh.openFirewall = false;
+  networking.firewall.interfaces.eno1.allowedTCPPorts = [22];
+
   modules.audio.enable = true;
   modules.storage = {
     enable = true;
