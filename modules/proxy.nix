@@ -20,16 +20,16 @@
 
   mkVhost = route: let
     upstream = "${route.scheme}://127.0.0.1:${toString route.port}";
-    proxy =
-      if route.tlsInsecure
-      then ''
-        reverse_proxy ${upstream} {
+    proxy = ''
+      reverse_proxy ${upstream} {
+        header_up Host {host}
+        ${lib.optionalString route.tlsInsecure ''
           transport http {
             tls_insecure_skip_verify
           }
-        }
-      ''
-      else "reverse_proxy ${upstream}";
+        ''}
+      }
+    '';
   in {
     listenAddresses = cfg.listenAddresses;
     extraConfig = ''
