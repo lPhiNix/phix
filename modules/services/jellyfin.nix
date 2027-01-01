@@ -20,7 +20,7 @@ in {
   config = lib.mkIf config.modules.services.jellyfin.enable {
     services.jellyfin = {
       enable = true;
-      openFirewall = true; # 8096 (HTTP) + 8920 + discovery 1900/7359 UDP
+      openFirewall = false; # Access is only through the reverse proxy.
 
       # AMD Radeon 780M via VAAPI. The module writes encoding.xml on first
       # start with these settings.

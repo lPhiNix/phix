@@ -38,7 +38,5 @@ in {
       scheme = "https";
       tlsInsecure = true;
     };
-
-    networking.firewall.allowedTCPPorts = [config.services.cockpit.port];
   };
 }

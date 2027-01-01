@@ -22,7 +22,7 @@ in {
       mediaLocation = dataDir; # DAS
       host = "0.0.0.0";
       port = port;
-      openFirewall = true;
+      openFirewall = false;
 
       # AMD Radeon 780M via VAAPI.
       accelerationDevices = ["/dev/dri/renderD128"];

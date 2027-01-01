@@ -41,8 +41,6 @@ in {
     # Write access to the DAS folders consumed by Navidrome and Jellyfin.
     users.users.filebrowser.extraGroups = ["navidrome" "jellyfin"];
 
-    networking.firewall.allowedTCPPorts = [port];
-
     modules.storage.datasets.music = {
       mountpoint = musicDir;
       services = ["filebrowser"];

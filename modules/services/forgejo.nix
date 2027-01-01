@@ -53,7 +53,5 @@ in {
       inherit subdomain;
       port = port;
     };
-
-    networking.firewall.allowedTCPPorts = [port];
   };
 }

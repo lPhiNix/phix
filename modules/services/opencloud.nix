@@ -52,8 +52,6 @@ in {
       tlsInsecure = true;
     };
 
-    networking.firewall.allowedTCPPorts = [port];
-
     # The module generates /etc/opencloud/opencloud.yaml once and never migrates
     # it. On a major upgrade, refresh it and apply the diff by hand:
     #   opencloud init --diff --config-path /etc/opencloud

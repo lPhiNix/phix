@@ -43,7 +43,5 @@ in {
       subdomain = "navidrome";
       port = port;
     };
-
-    networking.firewall.allowedTCPPorts = [port];
   };
 }
