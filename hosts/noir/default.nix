@@ -39,6 +39,7 @@
   time.timeZone = "Europe/Madrid";
 
   environment.systemPackages = [pkgs.wireguard-tools];
+  security.pki.certificateFiles = [../frost/ca.crt];
 
   # Unlock the root LUKS (main) with the YubiKey FIDO2 token; the passphrase
   # stays enrolled as a fallback.

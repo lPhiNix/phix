@@ -35,6 +35,7 @@
   time.timeZone = "Europe/Madrid";
 
   environment.systemPackages = [pkgs.wireguard-tools];
+  security.pki.certificateFiles = [../frost/ca.crt];
 
   # Sign locally built store paths so remote hosts can trust them.
   nix.settings.secret-key-files = [

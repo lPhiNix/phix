@@ -19,11 +19,10 @@ in {
     port = 51820;
     address = "10.252.0.1/24";
 
-    # Add one entry per device:
-    # clients.phone = {
-    #   publicKey = "CLAVE_PUBLICA_DEL_DISPOSITIVO";
-    #   ip = "10.252.0.2";
-    # };
+    clients.blizz = {
+      publicKey = "o2H3qe/JIvzodaylh19J+g9w+SMZYIjjWJg7M1p1yVY=";
+      ip = "10.252.0.2";
+    };
   };
 
   # Expose the reverse proxy only over the VPN.
