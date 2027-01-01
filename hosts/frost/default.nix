@@ -57,6 +57,9 @@
   services.openssh.openFirewall = false;
   networking.firewall.interfaces.eno1.allowedTCPPorts = [22];
 
+  # Keep mDNS LAN discovery out of the server firewall.
+  services.avahi.openFirewall = false;
+
   modules.audio.enable = true;
   modules.storage = {
     enable = true;
